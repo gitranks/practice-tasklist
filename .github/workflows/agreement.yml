@@ -1,0 +1,27 @@
+# Some projects ask for a signed agreement before they take a pull request. This one does not. It only shows what such a
+# check looks like, on branches whose name ends with `-cla`. It runs no code of the pull request.
+name: Agreement
+
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize]
+
+permissions:
+  statuses: write
+
+jobs:
+  agreement:
+    if: endsWith(github.head_ref, '-cla')
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          gh api "repos/$REPO/statuses/$SHA" --silent \
+            -f state=failure \
+            -f context=license/cla \
+            -f description='The agreement is not signed yet' \
+            -f target_url="https://github.com/$REPO/blob/main/CLA.md"

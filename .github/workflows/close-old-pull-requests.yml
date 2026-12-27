@@ -1,0 +1,37 @@
+# Closes every pull request that is older than two days, so that the next person can work on the same issue. The ones
+# this project keeps open as examples (branches `history/…` and `review-example-…`) are left alone.
+name: Close old pull requests
+
+on:
+  schedule:
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  pull-requests: write
+
+concurrency: close-old-pull-requests
+
+jobs:
+  close:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          before=$(date -u -d '2 days ago' +%Y-%m-%dT%H:%M:%SZ)
+          export before
+          gh api --paginate "repos/$REPO/pulls?state=open&per_page=100" --jq '
+            .[]
+            | select(.created_at < env.before)
+            | select(.head.ref | test("^(history/|review-example-)") | not)
+            | .number' > numbers
+          failed=0
+          while read -r number; do
+            gh pr close "$number" --repo "$REPO" \
+              --comment 'This is a practice project of GitRanks. Its pull requests are closed after two days.' || failed=1
+          done < numbers
+          exit "$failed"
