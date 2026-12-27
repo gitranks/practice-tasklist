@@ -15,6 +15,11 @@ class ConfigTest(unittest.TestCase):
     def test_no_file_gives_the_defaults(self):
         self.assertEqual(load_config(Path("no/such/tasklist.ini")), Config())
 
+    def test_empty_and_comment_only_files_use_defaults(self):
+        for text in ("", "  \n", "# comment\n; another comment\n"):
+            with self.subTest(text=text):
+                self.assertEqual(self.load(text), Config())
+
     def test_reads_the_settings_and_the_aliases(self):
         config = self.load("[tasklist]\nfile = work.txt\ncolor = never\n[aliases]\na = add\n")
         self.assertEqual(config, Config(file="work.txt", color="never", aliases={"a": "add"}))

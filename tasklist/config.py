@@ -29,6 +29,8 @@ def load_config(path: Path) -> Config:
         parser.read_string(path.read_text(encoding="utf-8"), source=path.name)
     except configparser.Error as error:
         raise ConfigError(f"{path.name} cannot be read: {error}") from error
+    if not parser.sections() and not parser.defaults():
+        return Config()
     if not parser.has_section(SECTION):
         raise ConfigError(f"{path.name} has no [{SECTION}] section")
 
